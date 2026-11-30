@@ -24,11 +24,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Install JRuby 9.4.15.0 and cache gems via Bundler.
+      # Install JRuby 9.4.16.0 and cache gems via Bundler.
       - name: Set up JRuby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: jruby-9.4.15.0
+          ruby-version: jruby-9.4.16.0
           bundler-cache: true
 
       - name: RuboCop
