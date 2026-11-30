@@ -38,9 +38,9 @@ RUN apt-get update && apt-get install -yqq --no-install-recommends \
       curl unzip ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# Install JRuby 9.4.15.0 (SHA-256 verified) to /opt/jruby.
-ARG JRUBY_VERSION=9.4.15.0
-ARG JRUBY_SHA256=c8b8c5a7a1581fdba3ba73f7c375f793f6528117b444cc6baf6fb29bbcf9696d
+# Install JRuby 9.4.16.0 (SHA-256 verified) to /opt/jruby.
+ARG JRUBY_VERSION=9.4.16.0
+ARG JRUBY_SHA256=f8dd8041acacac70a150db3353062c6fa7f92653057ce83ed9c7925dd9293cda
 RUN curl -fsSLo /tmp/jruby.tar.gz \
       https://repo1.maven.org/maven2/org/jruby/jruby-dist/${JRUBY_VERSION}/jruby-dist-${JRUBY_VERSION}-bin.tar.gz && \
     echo "${JRUBY_SHA256}  /tmp/jruby.tar.gz" | sha256sum --check && \

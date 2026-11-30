@@ -798,8 +798,7 @@ RSpec.describe FitsJruby::SocketServer do
       # Stub write_nonblock to never make progress so the deadline is what ends it.
       allow(sock).to receive(:write_nonblock).and_return(:wait_writable)
       allow(sock).to receive(:wait_writable).and_return(nil)
-      result = nil
-      thread = Thread.new { result = server.send(:write_read_error, sock, big) }
+      thread = Thread.new { server.send(:write_read_error, sock, big) }
       expect(thread.join(5)).not_to be_nil # returned within the bounded time, did not hang
       expect(metrics.snapshot[:requests_error]).to eq(1)
     ensure

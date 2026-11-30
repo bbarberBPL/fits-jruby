@@ -10,7 +10,7 @@ on a development machine running Ubuntu 22.04 (or compatible). You need:
 
 ## Step 1 — Install OpenJDK 17
 
-fits-jruby requires Java 17 or newer (JRuby 9.4.15.0 depends on it).
+fits-jruby requires Java 17 or newer (JRuby 9.4.16.0 depends on it).
 
 ```bash
 sudo apt update
@@ -33,7 +33,7 @@ sudo update-alternatives --config java
 
 ---
 
-## Step 2 — Install the JRuby 9.4.15.0 runtime
+## Step 2 — Install the JRuby 9.4.16.0 runtime
 
 Two options are supported. **Option A (RVM)** matches the production systemd
 deployment and is recommended for production or production-rehearsal installs.
@@ -49,20 +49,20 @@ systemd can call directly — no login shell or `rvm-exec` wrapper needed.
 <https://rvm.io/rvm/install> — import the GPG key and run the installer as
 documented there. Do not paste a `curl | bash` one-liner from any other source.
 
-Once RVM is installed and loaded in your shell, install JRuby 9.4.15.0:
+Once RVM is installed and loaded in your shell, install JRuby 9.4.16.0:
 
 ```bash
-rvm install jruby-9.4.15.0
-rvm --default use jruby-9.4.15.0
+rvm install jruby-9.4.16.0
+rvm --default use jruby-9.4.16.0
 ```
 
 Generate the systemd wrapper binary:
 
 ```bash
-rvm wrapper jruby-9.4.15.0
+rvm wrapper jruby-9.4.16.0
 ```
 
-This creates `~/.rvm/wrappers/jruby-9.4.15.0/jruby` — the path that
+This creates `~/.rvm/wrappers/jruby-9.4.16.0/jruby` — the path that
 `DEPLOYMENT.md`'s `ExecStart` uses (substituting the service user's home,
 `/var/fits`, for `~`).
 
@@ -70,7 +70,7 @@ Verify:
 
 ```bash
 ruby --version
-# Expected output contains: jruby 9.4.15.0
+# Expected output contains: jruby 9.4.16.0
 ```
 
 ### Option B — rbenv (local dev)
@@ -89,11 +89,11 @@ echo 'eval "$(rbenv init -)"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-Install JRuby 9.4.15.0. This step downloads the JRuby distribution and may
+Install JRuby 9.4.16.0. This step downloads the JRuby distribution and may
 take a few minutes:
 
 ```bash
-rbenv install jruby-9.4.15.0
+rbenv install jruby-9.4.16.0
 ```
 
 Set JRuby as the version for this project. From inside the `fits-jruby`
@@ -101,14 +101,14 @@ directory:
 
 ```bash
 cd /path/to/fits-jruby
-rbenv local jruby-9.4.15.0
+rbenv local jruby-9.4.16.0
 ```
 
 Verify:
 
 ```bash
 ruby --version
-# Expected output contains: jruby 9.4.15.0
+# Expected output contains: jruby 9.4.16.0
 ```
 
 ---

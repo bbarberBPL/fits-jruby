@@ -2,7 +2,7 @@
 The purpose of this project is to create a wrapper for the FITS (1.6.0) project, written in JRuby, that runs a Unix socket and processes files and outputs the XML.
 
 ## Constraints
-Project is JRuby only (currently jruby-9.4.15.0) due to the Java version being >= 17 in this case. Needs to run lightweight with minimal JVM heap and take filepaths as inputs or be able to stream large binary in from large files IF possible.
+Project is JRuby only (currently jruby-9.4.16.0) due to the Java version being >= 17 in this case. Needs to run lightweight with minimal JVM heap and take filepaths as inputs or be able to stream large binary in from large files IF possible.
 
 Test driven development with rspec is a must
 

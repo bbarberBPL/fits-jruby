@@ -59,7 +59,7 @@ module FitsJruby
       end
     end
 
-    # rubocop:disable Metrics/ParameterLists -- explicit keyword seams for testing/config
+    # rubocop:disable-next Metrics/ParameterLists -- explicit keyword seams for testing/config
     def initialize(fits_home:, version: FITS_VERSION, url: nil, sha256: EXPECTED_SHA256,
                    logger: nil, downloader: nil)
       @fits_home = fits_home
@@ -69,7 +69,6 @@ module FitsJruby
       @logger = logger || Logger.new($stdout)
       @downloader = downloader || self.class.default_downloader
     end
-    # rubocop:enable Metrics/ParameterLists
 
     # Returns :present (already valid, no-op) or :installed (fetched + extracted).
     def install!
