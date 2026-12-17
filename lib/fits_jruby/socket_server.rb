@@ -1,9 +1,11 @@
 # frozen_string_literal: true
 
 require 'socket'
-require 'logger'
 require 'fileutils'
+require_relative 'clock'
 require_relative 'connection_reader'
+require_relative 'logging'
+require_relative 'request_handler'
 
 module FitsJruby
   # Owns the UNIXServer lifecycle. An acceptor thread accepts connections and
@@ -23,7 +25,7 @@ module FitsJruby
       @config = config
       @handler = handler
       @metrics = metrics
-      @logger = logger || default_logger(config.log_level)
+      @logger = logger || Logging.build(config.log_level)
       @queue = SizedQueue.new(config.queue_capacity)
       @reader = ConnectionReader.new
       # Atomic so the flag written by stop is reliably observed by a worker's
@@ -171,7 +173,7 @@ module FitsJruby
     def respawn_worker_if_crashed
       return unless @running.get
 
-      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      now = Clock.monotonic
       @respawn_count = 0 if @last_respawn_at && (now - @last_respawn_at) > RESPAWN_RESET_INTERVAL
 
       if @respawn_count >= MAX_CONSECUTIVE_RESPAWNS
@@ -184,7 +186,7 @@ module FitsJruby
       sleep [0.1 * @respawn_count, 5].min
       return unless @running.get # stop may have fired during the backoff sleep
 
-      @last_respawn_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      @last_respawn_at = Clock.monotonic
       @logger.error("worker loop exited unexpectedly while running; respawning (attempt #{@respawn_count})")
       @worker = Thread.new { worker_loop }
     end
@@ -207,7 +209,7 @@ module FitsJruby
     end
 
     def serve(connection) # rubocop:disable Metrics/AbcSize
-      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      started = Clock.monotonic
 
       raw = @reader.read_line(connection, @config.read_timeout)
       return record_eof_disconnect if raw.nil?
@@ -241,7 +243,7 @@ module FitsJruby
     # string on the first pass (offset 0) so a response that fits in one write
     # is never copied (NEW-3).
     def write_all(connection, message)
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @config.write_timeout
+      deadline = Clock.monotonic + @config.write_timeout
       offset   = 0
       total    = message.bytesize
 
@@ -249,7 +251,7 @@ module FitsJruby
         chunk   = offset.zero? ? message : message.byteslice(offset, total - offset)
         written = connection.write_nonblock(chunk, exception: false)
         if written == :wait_writable
-          time_left = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          time_left = deadline - Clock.monotonic
           return :timeout if time_left <= 0 || connection.wait_writable(time_left).nil?
         else
           offset += written
@@ -292,20 +294,20 @@ module FitsJruby
     end
 
     def record_outcome(response)
-      if response.start_with?('<?xml')
+      if response.start_with?(RequestHandler::XML_PREFIX)
         @metrics.record_success
-      elsif response.start_with?('ERROR:')
+      elsif response.start_with?(RequestHandler::ERROR_PREFIX)
         @metrics.record_error
       end
     end
 
     def log_request(raw, response, started)
-      duration_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
+      duration_ms = ((Clock.monotonic - started) * 1000).round
       request = raw.to_s.strip
       if request == RequestHandler::STATS_COMMAND
         @logger.debug("stats request (#{duration_ms}ms)")
       else
-        outcome = response.start_with?('<?xml') ? 'success' : 'error'
+        outcome = response.start_with?(RequestHandler::XML_PREFIX) ? 'success' : 'error'
         @logger.info("examine path=#{request.inspect} outcome=#{outcome} duration_ms=#{duration_ms}")
       end
     end
@@ -344,12 +346,6 @@ module FitsJruby
 
     def remove_stale_socket
       FileUtils.rm_f(socket_path)
-    end
-
-    def default_logger(level)
-      logger = Logger.new($stdout)
-      logger.level = Logger.const_get(level.to_s.upcase)
-      logger
     end
   end
 end

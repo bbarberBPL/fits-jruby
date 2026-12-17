@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+require_relative 'clock'
+
 module FitsJruby
   # Thread-safe counters and gauges describing server activity, plus a JVM
   # heap snapshot. Clock and heap reader are injectable for testing.
   class Metrics
     def self.default_clock
-      -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+      Clock.method(:monotonic)
     end
 
     def self.default_heap_reader

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'clock'
+
 module FitsJruby
   # Reads a single newline-terminated request line from a socket, bounded by a
   # timeout and a maximum byte count. Stateless and reusable across
@@ -28,10 +30,10 @@ module FitsJruby
     # chunks its writes.
     def read_line(connection, timeout) # rubocop:disable Metrics/AbcSize
       buf = +''
-      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      deadline = Clock.monotonic + timeout
 
       loop do
-        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        remaining = deadline - Clock.monotonic
         raise ReadTimeout if remaining <= 0
 
         raise ReadTimeout unless connection.wait_readable(remaining)

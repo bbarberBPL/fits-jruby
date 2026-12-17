@@ -8,6 +8,9 @@ module FitsJruby
   # Knows nothing about sockets or threads.
   class RequestHandler
     STATS_COMMAND = 'STATS'
+    # Response prefixes: the client's (and metrics') success/failure signal.
+    XML_PREFIX = '<?xml'
+    ERROR_PREFIX = 'ERROR:'
 
     def initialize(examiner:, metrics:, allowed_roots: [], logger: nil)
       @examiner = examiner
