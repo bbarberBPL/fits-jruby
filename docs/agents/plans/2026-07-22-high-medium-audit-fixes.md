@@ -16,7 +16,7 @@
 - Frozen string literals: every Ruby file starts with `# frozen_string_literal: true`.
 - Commit trailer on every commit: `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>`.
 - No change to the wire protocol, the serial-worker model, or allowlist semantics (H1 makes existing semantics correct, not different).
-- Source of truth for intent: `docs/superpowers/specs/2026-07-22-high-medium-audit-fixes-design.md`.
+- Source of truth for intent: `docs/agents/specs/2026-07-22-high-medium-audit-fixes-design.md`.
 
 ---
 
