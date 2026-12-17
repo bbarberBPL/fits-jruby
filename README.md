@@ -253,6 +253,10 @@ bundle exec rspec
 
 # Integration tests against a real FITS installation
 FITS_HOME=~/tools/fits-1.6.0 bundle exec rspec --tag integration
+
+# Lint and dependency audit (both must pass before merging a branch)
+rake lint     # RuboCop
+rake audit    # bundler-audit: checks Gemfile.lock for known CVEs
 ```
 
 ### Smoke test
@@ -268,4 +272,5 @@ It skips cleanly (exit 0) when FITS is not installed. Set `FITS_HOME` if your
 FITS install is not at `~/tools/fits-1.6.0`.
 
 See [INSTALL.md](INSTALL.md) for setup instructions and
-[DEPLOYMENT.md](DEPLOYMENT.md) for the production systemd guide.
+[DEPLOYMENT.md](DEPLOYMENT.md) for the production systemd guide. Coding agents
+and contributors: see [AGENTS.md](AGENTS.md).

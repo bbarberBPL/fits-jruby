@@ -2,7 +2,7 @@
 
 source 'https://rubygems.org'
 
-ruby '3.1.7', engine: 'jruby', engine_version: '9.4.16.0'
+ruby '3.1.7', engine: 'jruby', engine_version: '9.4.16.1'
 
 gem 'rake', '~> 13.0'
 

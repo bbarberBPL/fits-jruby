@@ -8,7 +8,7 @@
 
 **Tech Stack:** JRuby 9.4.15.0 (Ruby 3.1.7 compat) on OpenJDK 17; RSpec (fast unit default, `:integration`-tagged); RuboCop (`rake lint`); bundler-audit (`rake audit`). FITS 1.6.0 loaded in-process.
 
-**Spec:** docs/superpowers/specs/2026-07-23-low-priority-and-audit-fixes-design.md
+**Spec:** docs/agents/specs/2026-07-23-low-priority-and-audit-fixes-design.md
 
 ## Global Constraints
 

@@ -8,13 +8,15 @@ on a development machine running Ubuntu 22.04 (or compatible). You need:
 
 ---
 
-## Step 1 — Install OpenJDK 17
+## Step 1 — Install OpenJDK 17 and build tools
 
-fits-jruby requires Java 17 or newer (JRuby 9.4.16.0 depends on it).
+fits-jruby requires Java 17 or newer (JRuby 9.4.16.1 depends on it). The
+`build-essential` package is also required: both RVM and rbenv build JRuby's
+`jruby-launcher` gem, which compiles a small native extension.
 
 ```bash
 sudo apt update
-sudo apt install -y openjdk-17-jdk
+sudo apt install -y openjdk-17-jdk build-essential curl git gnupg2
 ```
 
 Verify:
@@ -33,7 +35,7 @@ sudo update-alternatives --config java
 
 ---
 
-## Step 2 — Install the JRuby 9.4.16.0 runtime
+## Step 2 — Install the JRuby 9.4.16.1 runtime
 
 Two options are supported. **Option A (RVM)** matches the production systemd
 deployment and is recommended for production or production-rehearsal installs.
@@ -41,45 +43,88 @@ deployment and is recommended for production or production-rehearsal installs.
 
 ### Option A — RVM (production-aligned)
 
-RVM installs per-user, under your home directory, with no root required for gems.
-The RVM wrapper binary bakes GEM_HOME/GEM_PATH/PATH into a single script that
-systemd can call directly — no login shell or `rvm-exec` wrapper needed.
+RVM installs per-user, under that user's home directory, with no root required
+for gems. For production the user is the `fits` service account (A2). RVM
+generates wrapper binaries that bake GEM_HOME/GEM_PATH/PATH into a single
+script systemd can call directly — no login shell or `rvm-exec` wrapper needed.
 
-**Install RVM (single-user):** follow the official instructions at
-<https://rvm.io/rvm/install> — import the GPG key and run the installer as
-documented there. Do not paste a `curl | bash` one-liner from any other source.
+RVM's own instructions are at <https://rvm.io/rvm/install>. The GPG key IDs below
+matched that page when this guide was last verified; re-check them there.
 
-Once RVM is installed and loaded in your shell, install JRuby 9.4.16.0:
+#### A1 — For your own login user
 
-```bash
-rvm install jruby-9.4.16.0
-rvm --default use jruby-9.4.16.0
-```
-
-Generate the systemd wrapper binary:
+Import the keys and run the installer, then reload your shell:
 
 ```bash
-rvm wrapper jruby-9.4.16.0
+gpg --keyserver keyserver.ubuntu.com --recv-keys \
+  409B6B1796C275462A1703113804BB82D39DC0E3 7D2BAF1CF37B13E2069D6956105BD0E739499BDB
+curl -sSL https://get.rvm.io | bash -s stable
+source ~/.rvm/scripts/rvm
+rvm install jruby-9.4.16.1
+rvm --default use jruby-9.4.16.1
 ```
 
-This creates `~/.rvm/wrappers/jruby-9.4.16.0/jruby` — the path that
-`DEPLOYMENT.md`'s `ExecStart` uses (substituting the service user's home,
-`/var/fits`, for `~`).
+#### A2 — For the `fits` service user (no login shell)
 
-Verify:
+The service account from [DEPLOYMENT.md](DEPLOYMENT.md) Step 1 has the shell
+`/usr/sbin/nologin`, home `/var/fits`, and no sudo rights. Create it first, and
+complete Step 1 above (as an admin) so the JDK and compiler are present. Then run
+**every** RVM command for that user through a `bash` heredoc, as below. Three
+details matter, and each was verified on a clean Ubuntu 22.04 system:
+
+- **`source /var/fits/.rvm/scripts/rvm` is required.** A non-login shell never
+  loads RVM, so a bare `rvm ...` fails with `rvm: command not found`.
+- **`rvm autolibs disable` is required.** Otherwise RVM tries to run
+  `sudo apt-get update` to install OS packages, which the service user cannot do,
+  and `rvm install` aborts with `requirements_debian_update_system` failed.
+  Step 1 already installed everything JRuby needs.
+- Use `set -eo pipefail`, **not** `set -u`: RVM's scripts read unset variables.
+
+Install RVM:
 
 ```bash
-ruby --version
-# Expected output contains: jruby 9.4.16.0
+sudo -H -u fits bash <<'EOF'
+  set -eo pipefail
+  gpg --keyserver keyserver.ubuntu.com --recv-keys \
+    409B6B1796C275462A1703113804BB82D39DC0E3 7D2BAF1CF37B13E2069D6956105BD0E739499BDB
+  curl -sSL https://get.rvm.io | bash -s stable
+EOF
 ```
+
+Install JRuby:
+
+```bash
+sudo -H -u fits bash <<'EOF'
+  set -eo pipefail
+  source /var/fits/.rvm/scripts/rvm
+  rvm autolibs disable
+  rvm install jruby-9.4.16.1
+  rvm --default use jruby-9.4.16.1
+  ruby --version
+EOF
+```
+
+RVM may print `Unknown ruby string (do not know how to handle): jruby-9.4.16.1`
+while installing a JRuby newer than its built-in list; it then falls back to Maven
+Central and the install succeeds, so this message is harmless.
+
+RVM generates the wrapper binaries during `rvm install`. Verify the one that
+systemd's `ExecStart` uses (it must work with no login shell):
+
+```bash
+sudo -H -u fits /var/fits/.rvm/wrappers/jruby-9.4.16.1/jruby --version
+# Expected output contains: jruby 9.4.16.1
+```
+
+If the wrapper directory is missing or stale, rebuild it with
+`rvm wrapper regenerate` (run through the same heredoc form with `source`).
 
 ### Option B — rbenv (local dev)
 
 rbenv manages Ruby (and JRuby) versions without requiring root for gems.
 
 ```bash
-# Install rbenv and ruby-build
-sudo apt install -y git curl
+# Install rbenv and ruby-build (git and build-essential come from Step 1)
 git clone https://github.com/rbenv/rbenv.git ~/.rbenv
 git clone https://github.com/rbenv/ruby-build.git ~/.rbenv/plugins/ruby-build
 
@@ -89,11 +134,11 @@ echo 'eval "$(rbenv init -)"' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-Install JRuby 9.4.16.0. This step downloads the JRuby distribution and may
+Install JRuby 9.4.16.1. This step downloads the JRuby distribution and may
 take a few minutes:
 
 ```bash
-rbenv install jruby-9.4.16.0
+rbenv install jruby-9.4.16.1
 ```
 
 Set JRuby as the version for this project. From inside the `fits-jruby`
@@ -101,14 +146,14 @@ directory:
 
 ```bash
 cd /path/to/fits-jruby
-rbenv local jruby-9.4.16.0
+rbenv local jruby-9.4.16.1
 ```
 
 Verify:
 
 ```bash
 ruby --version
-# Expected output contains: jruby 9.4.16.0
+# Expected output contains: jruby 9.4.16.1
 ```
 
 ---
@@ -244,9 +289,8 @@ Expected startup output (within a few seconds once the JVM warms up):
 I, [timestamp]  INFO -- : ready: listening on /tmp/fits-1000/fits.sock (queue capacity 64)
 ```
 
-*(The socket path shown is the per-user default — `$XDG_RUNTIME_DIR/fits.sock`
-when `XDG_RUNTIME_DIR` is set, otherwise `/tmp/fits-<uid>/fits.sock`. Your uid
-replaces `1000`.)*
+*(The socket path shown is the per-user default; see `FITS_SOCKET_PATH` in the
+[README](README.md#environment-variables). Your uid replaces `1000`.)*
 
 The server keeps running in the foreground. Open a second terminal for the
 next step. Press `Ctrl-C` to stop it.
@@ -263,9 +307,8 @@ The startup log shows the exact socket path. Set a shell variable for
 convenience (replace with the path printed by the server):
 
 ```bash
-# Replace with the socket path printed in the startup log above. This mirrors
-# the server's default precedence: explicit FITS_SOCKET_PATH, else
-# $XDG_RUNTIME_DIR/fits.sock, else ${TMPDIR:-/tmp}/fits-<uid>/fits.sock.
+# Mirrors the server's default socket path (see FITS_SOCKET_PATH in the README);
+# replace with the path printed in the startup log if yours differs.
 FITS_SOCKET="${FITS_SOCKET_PATH:-${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}/fits-$(id -u)}/fits.sock}"
 
 # Use a file that actually exists on your system, for example:
@@ -288,32 +331,9 @@ JVM heap usage.
 
 ## Running the tests
 
-### Fast unit tests (no FITS required)
-
-The default RSpec run exercises all units with mocked FITS and runs in seconds:
-
-```bash
-bundle exec rspec
-```
-
-### Integration tests (requires FITS)
-
-Integration tests construct a real `Fits` instance and examine sample fixtures.
-They are tagged `:integration` and excluded from the default run to keep the
-fast loop free of JVM startup cost. Run them with:
-
-```bash
-FITS_HOME=~/tools/fits-1.6.0 bundle exec rspec --tag integration
-```
-
-### Linting and dependency audit
-
-```bash
-rake lint     # runs RuboCop
-rake audit    # runs bundler-audit (checks Gemfile.lock for known CVEs)
-```
-
-Both tasks must pass before merging a branch.
+See the README's [Running tests](README.md#running-tests) section for the unit,
+integration, smoke, lint and audit commands. Lint and audit must pass before
+merging a branch.
 
 ---
 
